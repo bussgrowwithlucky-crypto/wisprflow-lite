@@ -96,7 +96,13 @@ class FloatingButtonUI:
         self._draw_pill()
         self._animate()
 
-        self.canvas.bind("<Button-1>", lambda _e: self.app.toggle_recording())
+        self._drag_start_mouse: tuple[int, int] | None = None
+        self._drag_start_window: tuple[int, int] | None = None
+        self._dragging = False
+
+        self.canvas.bind("<ButtonPress-1>", self._on_left_press)
+        self.canvas.bind("<B1-Motion>", self._on_left_drag)
+        self.canvas.bind("<ButtonRelease-1>", self._on_left_release)
         self.canvas.bind("<Button-3>", self._show_menu)
 
         self.menu = tk.Menu(self.root, tearoff=0)
@@ -236,6 +242,32 @@ class FloatingButtonUI:
             self._dot_rgb = tuple(target_dot)
 
         self.root.after(33, self._animate)
+
+    def _on_left_press(self, event):
+        self._drag_start_mouse = (event.x_root, event.y_root)
+        self._drag_start_window = (self.root.winfo_x(), self.root.winfo_y())
+        self._dragging = False
+
+    def _on_left_drag(self, event):
+        if not self._drag_start_mouse or not self._drag_start_window:
+            return
+        dx = event.x_root - self._drag_start_mouse[0]
+        dy = event.y_root - self._drag_start_mouse[1]
+
+        if abs(dx) > 4 or abs(dy) > 4:
+            self._dragging = True
+
+        nx = self._drag_start_window[0] + dx
+        ny = self._drag_start_window[1] + dy
+        self.root.geometry(f"+{nx}+{ny}")
+
+    def _on_left_release(self, _event):
+        # Treat as click if user didn't actually drag.
+        if not self._dragging:
+            self.app.toggle_recording()
+        self._drag_start_mouse = None
+        self._drag_start_window = None
+        self._dragging = False
 
     def _show_menu(self, event):
         self.menu.tk_popup(event.x_root, event.y_root)
