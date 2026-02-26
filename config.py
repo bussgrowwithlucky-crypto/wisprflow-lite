@@ -9,8 +9,15 @@ DEFAULT_CONFIG = {
     "settings_hotkey": "ctrl+alt+s",
     "model_size": "small",
     "device": "auto",
-    "rewrite_mode": "raw",
+    "language": "auto",
+    "quality_mode": "premium",
+    "translation_mode": "auto",
+    "include_original_hindi": False,
+    "rewrite_mode": "professional",
     "insert_mode": "paste",
+    "paste_to_clicked_target": True,
+    "click_settle_ms": 180,
+    "paste_retry_count": 3,
     "sample_rate": 16000,
 }
 

@@ -1,66 +1,73 @@
-# WisprFlow Lite (MVP)
+# WisprFlow Lite
 
-Windows-first desktop dictation tool inspired by Wispr-style flow.
+WisprFlow Lite is a local Windows dictation app with a top-center floating pill UI, rewrite modes, and Hindi-to-English translation support.
 
-## What it does
-- Global hotkey to start/stop dictation (`Ctrl+Alt+Space` default)
-- Local transcription with `faster-whisper`
-- Inserts text into your current active app (paste by default)
-- Rewrite modes: `raw`, `concise`, `professional`
-- Tray app + settings window
+## Prerequisites
+- Windows 10/11
+- Python 3.10+
+- Microphone access enabled
 
-## Project structure
-- `app.py` - main tray app + hotkeys
-- `audio.py` - microphone recording
-- `transcribe.py` - faster-whisper wrapper
-- `rewrite.py` - rewrite logic
-- `inserter.py` - text insertion to active app
-- `settings_gui.py` - minimal settings UI
-- `config.py` - config load/save
-
-## Setup
-```bash
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+## One-time setup
+```powershell
+cd C:\Users\mohit\.openclaw\workspace\wisprflow-lite
+install_once.bat
 ```
 
 ## Run
-```bash
-python app.py
+```powershell
+cd C:\Users\mohit\.openclaw\workspace\wisprflow-lite
+run.bat
 ```
 
-Or on Windows:
-```bash
-quick_start.bat
-```
+## Controls
+- Left-click pill: start/stop dictation
+- Right-click pill: open menu
+- Default hotkey: `Ctrl+Alt+Space`
+- Default settings hotkey: `Ctrl+Alt+S`
 
-## Hotkeys (default)
-- Dictate toggle: `Ctrl+Alt+Space`
-- Open settings: `Ctrl+Alt+S`
+## Premium UI behavior
+- Top-center floating pill with smooth state transitions
+- Idle -> Listening -> Processing animations
+- Subtle pulse while listening
+- Processing shimmer while waiting to paste
 
-## Settings
-Run `python settings_gui.py` (or use tray -> Settings) to change:
+## Translation options
+Open `Settings` and set `Translation` to:
+- `off`: no translation
+- `hi->en`: translate detected Hindi to English
+- `auto`: auto-translate when Hindi is detected
+
+Optional toggle:
+- `Include original Hindi with translated output`
+
+If translation fails (network/provider/library issue), original text is used automatically.
+
+## Accuracy-first defaults
+- Model: `small`
+- Language: `auto`
+- Quality preset: `premium`
+- Translation: `auto`
+- Rewrite mode: `professional`
+- Insert mode: `paste`
+
+## Paste behavior
+- Keeps "paste to clicked target after processing"
+- Click target is refocused before paste
+- Paste uses retry + fallback shortcuts (`Ctrl+V`, `Shift+Insert`)
+- Clipboard is restored after insertion
+
+## Settings overview
 - Hotkeys
-- Whisper model size (`tiny/base/small/medium`)
-- Rewrite mode (`raw/concise/professional`)
-- Insert mode (`paste/type`)
+- Whisper model and language
+- Quality preset (`fast`/`premium`)
+- Translation mode (`off`/`hi->en`/`auto`)
+- Include original Hindi toggle
+- Rewrite and insert modes
+- Paste-to-clicked-target, settle delay, paste retries
 
-## Smoke test
-```bash
-python demo_pipeline.py
+## Smoke checks
+```powershell
+cd C:\Users\mohit\.openclaw\workspace\wisprflow-lite
+.\.venv\Scripts\python -m compileall app.py audio.py config.py inserter.py rewrite.py settings_gui.py transcribe.py translation.py
+.\.venv\Scripts\python -c "from translation import TranslationService; from rewrite import rewrite_text; svc=TranslationService(); out=svc.maybe_translate('नमस्ते दुनिया', mode='auto'); print('rewrite:', rewrite_text('um i wanna ship this now', 'professional')); print('translation_result_safe:', out.encode('unicode_escape').decode('ascii'))"
 ```
-
-## Notes
-- First run may download Whisper model files.
-- For best speed on CPU, use `base` or `small`.
-- Some apps block simulated typing; default clipboard paste is most reliable.
-
-## Production TODO
-1. Add streaming partial transcription (live words while speaking)
-2. Add wake-word / always-on mode
-3. Better punctuation and sentence segmentation with LLM post-process
-4. Add per-app profiles and shortcuts
-5. Add latency profiler + async queue tuning
-6. Add packaged installer (PyInstaller/MSI)
-7. Add encrypted local settings and analytics opt-in
