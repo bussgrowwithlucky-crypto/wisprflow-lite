@@ -11,6 +11,7 @@ import tkinter as tk
 
 from audio import AudioRecorder
 from config import load_config
+from importance_summarizer import ImportanceSummarizer
 from inserter import insert_text
 from rewrite import rewrite_text
 from settings_gui import SettingsWindow
@@ -39,10 +40,10 @@ class FloatingButtonUI:
         self.root.title("WisprFlow Lite")
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
-        self.root.attributes("-alpha", 0.94)
+        self.root.attributes("-alpha", 0.60)
         self.root.configure(bg="#0b1322")
 
-        self.width, self.height = 292, 62
+        self.width, self.height = 72, 18
         sw = self.root.winfo_screenwidth()
         x = (sw - self.width) // 2
         self.root.geometry(f"{self.width}x{self.height}+{x}+10")
@@ -167,42 +168,15 @@ class FloatingButtonUI:
 
         base_hex = self._rgb_to_hex(self._base_rgb)
         accent_hex = self._rgb_to_hex(self._accent_rgb)
-        text_hex = self._rgb_to_hex(self._text_rgb)
-        dot_hex = self._rgb_to_hex(self._dot_rgb)
 
-        self._rounded_rect(8, 10, self.width - 8, self.height - 4, 27, fill="#08101d", outline="")
-        self._rounded_rect(6, 8, self.width - 6, self.height - 6, 27, fill="#101b31", outline="")
-        self._rounded_rect(4, 6, self.width - 4, self.height - 8, 27, fill=base_hex, outline="")
-        self._rounded_rect(5, 7, self.width - 5, 33, 22, fill=accent_hex, outline="")
+        # ultra-compact capsule, no flashy effects
+        self._rounded_rect(1, 1, self.width - 1, self.height - 1, 9, fill="#060a12", outline="")
+        self._rounded_rect(2, 2, self.width - 2, self.height - 2, 8, fill=base_hex, outline="")
+        self._rounded_rect(3, 3, self.width - 3, (self.height // 2) + 1, 7, fill=accent_hex, outline="")
 
-        if self._active_state == "listening":
-            pulse = 0.5 + 0.5 * math.sin(self._pulse_phase)
-            ring_r = 13 + (pulse * 5.5)
-            self.canvas.create_oval(
-                35 - ring_r,
-                31 - ring_r,
-                35 + ring_r,
-                31 + ring_r,
-                outline=accent_hex,
-                width=2,
-            )
-        elif self._active_state == "processing":
-            shimmer_w = 64
-            x1 = max(20, self._shimmer_x)
-            x2 = min(self.width - 18, x1 + shimmer_w)
-            self.canvas.create_line(x1, 14, x2, 14, fill="#ffd88d", width=2)
-
-        self.canvas.create_oval(25, 21, 45, 41, fill=dot_hex, outline="")
-        self.canvas.create_oval(31, 27, 39, 35, fill=base_hex, outline="")
-
-        self.canvas.create_text(
-            58,
-            31,
-            text=self._label,
-            anchor="w",
-            fill=text_hex,
-            font=("Segoe UI Semibold", 10),
-        )
+        cx = self.width // 2
+        cy = self.height // 2
+        self.canvas.create_text(cx, cy, text="••••••", fill="#f3f6ff", font=("Segoe UI", 6, "bold"))
 
     def set_state(self, state: str):
         if state not in self.state_styles:
@@ -294,6 +268,7 @@ class DictationApp:
             quality_mode=self.cfg.get("quality_mode", "premium"),
         )
         self.translator = TranslationService()
+        self.summarizer = ImportanceSummarizer()
         self.recording = False
         self.lock = threading.Lock()
         self.ui: FloatingButtonUI | None = None
@@ -349,7 +324,8 @@ class DictationApp:
                 mode=cfg.get("translation_mode", "auto"),
                 detected_language=transcript.detected_language,
             )
-            rewritten = rewrite_text(translated, cfg["rewrite_mode"])
+            important_text = self.summarizer.summarize_if_needed(translated, cfg)
+            rewritten = rewrite_text(important_text, cfg["rewrite_mode"])
             if (
                 bool(cfg.get("include_original_hindi", False))
                 and translated != source_text

@@ -1,0 +1,19 @@
+{
+  "hotkey": "Ctrl+Alt+z",
+  "settings_hotkey": "ctrl+alt+s",
+  "model_size": "base",
+  "device": "auto",
+  "language": "auto",
+  "quality_mode": "premium",
+  "translation_mode": "auto",
+  "include_original_hindi": false,
+  "long_dictation_mode": "important",
+  "long_dictation_min_words": 1,
+  "minimax_model": "moonshotai/kimi-k2.5",
+  "rewrite_mode": "professional",
+  "insert_mode": "paste",
+  "paste_to_clicked_target": true,
+  "click_settle_ms": 140,
+  "paste_retry_count": 3,
+  "sample_rate": 16000
+}
